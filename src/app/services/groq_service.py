@@ -38,12 +38,20 @@ def parse_instruction(transcription: str) -> dict:
             content = content[4:]
         content = content.strip()
     return json.loads(content)
-def transcribe_audio(audio_bytes: bytes, filename: str) -> str:
+def transcribe_audio(
+    audio_bytes: bytes,
+    filename: str,
+    language: str | None = None,
+) -> str:
     settings = get_settings()
     client = Groq(api_key=settings.groq_api_key)
 
-    transcription = client.audio.transcriptions.create(
-        file=(filename, audio_bytes),
-        model=settings.groq_transcription_model,
-    )
+    kwargs: dict = {
+        "file": (filename, audio_bytes),
+        "model": settings.groq_transcription_model,
+    }
+    if language:
+        kwargs["language"] = language
+
+    transcription = client.audio.transcriptions.create(**kwargs)
     return transcription.text

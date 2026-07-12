@@ -520,8 +520,9 @@ function inferAudioFilename(mimeType: string): string {
 function normalizeBaseUrl(value: string): string {
   const trimmed = value.trim()
 
+  // Vacío = misma página. Vite redirige /transcribe al backend en el puerto 8000.
   if (!trimmed) {
-    throw new Error('Missing VITE_API_BASE_URL. Add it to frontend/.env.')
+    return ''
   }
 
   return trimmed.replace(/\/+$/, '')

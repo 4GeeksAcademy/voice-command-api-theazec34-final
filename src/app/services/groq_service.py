@@ -31,10 +31,19 @@ def parse_instruction(transcription: str) -> dict:
         temperature=0,
     )
     content = response.choices[0].message.content.strip()
-    
+
     if content.startswith("```"):
         content = content.split("```")[1]
         if content.startswith("json"):
             content = content[4:]
         content = content.strip()
     return json.loads(content)
+def transcribe_audio(audio_bytes: bytes, filename: str) -> str:
+    settings = get_settings()
+    client = Groq(api_key=settings.groq_api_key)
+
+    transcription = client.audio.transcriptions.create(
+        file=(filename, audio_bytes),
+        model=settings.groq_transcription_model,
+    )
+    return transcription.text

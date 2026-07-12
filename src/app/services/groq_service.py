@@ -1,6 +1,10 @@
+import io
 import json
+
 from groq import Groq
+
 from src.app.core.config import get_settings
+
 SYSTEM_PROMPT = """
 Eres un router de comandos de voz para una app de tareas.
 Analiza lo que dice el usuario y responde SOLO con un JSON válido, sin texto extra.
@@ -19,6 +23,22 @@ Formato EXACTO de respuesta:
 Para PUT/PATCH/DELETE incluye task_id dentro de params.
 Responde SOLO el JSON, nada más.
 """
+
+MIME_BY_SUFFIX = {
+    "webm": "audio/webm",
+    "ogg": "audio/ogg",
+    "wav": "audio/wav",
+    "mp3": "audio/mpeg",
+    "m4a": "audio/mp4",
+    "mp4": "audio/mp4",
+}
+
+
+def _guess_mime_type(filename: str) -> str:
+    suffix = filename.rsplit(".", 1)[-1].lower() if "." in filename else "webm"
+    return MIME_BY_SUFFIX.get(suffix, "audio/webm")
+
+
 def parse_instruction(transcription: str) -> dict:
     settings = get_settings()
     client = Groq(api_key=settings.groq_api_key)
@@ -38,20 +58,38 @@ def parse_instruction(transcription: str) -> dict:
             content = content[4:]
         content = content.strip()
     return json.loads(content)
+
+
 def transcribe_audio(
     audio_bytes: bytes,
     filename: str,
     language: str | None = None,
 ) -> str:
+    if not audio_bytes:
+        raise ValueError("No audio was received. Record again and speak for a few seconds.")
+
     settings = get_settings()
     client = Groq(api_key=settings.groq_api_key)
 
+    safe_name = filename or "command.webm"
+    mime_type = _guess_mime_type(safe_name)
+
     kwargs: dict = {
-        "file": (filename, audio_bytes),
+        "file": (safe_name, audio_bytes, mime_type),
         "model": settings.groq_transcription_model,
     }
     if language:
         kwargs["language"] = language
 
-    transcription = client.audio.transcriptions.create(**kwargs)
-    return transcription.text
+    try:
+        transcription = client.audio.transcriptions.create(**kwargs)
+    except Exception as exc:
+        raise ValueError(f"Groq could not transcribe the audio: {exc}") from exc
+
+    text = (getattr(transcription, "text", None) or "").strip()
+    if not text:
+        raise ValueError(
+            "Whisper returned empty text. Speak for at least 3 seconds, closer to the mic."
+        )
+
+    return text

@@ -15,14 +15,6 @@ def get_tasks() -> list[Task]:
 def create_task(payload: TaskCreate) -> Task:
     return task_service.create_task(payload.title, payload.done)
 
-@router.put("/{task_id}", response_model=Task)
-def replace_task(
-    task_id: int,
-    payload: TaskReplace,
-) -> Task:
-    _ = (task_id, payload)
-    raise_not_implemented("PUT /tasks/{task_id}")
-
 
 @router.put("/{task_id}", response_model=Task)
 def replace_task(task_id: int, payload: TaskReplace) -> Task:
@@ -38,6 +30,7 @@ def update_task(task_id: int, payload: TaskUpdate) -> Task:
     if task is None:
         raise HTTPException(status_code=404, detail="Task not found")
     return task
+
 
 @router.delete("/{task_id}")
 def delete_task(task_id: int) -> dict[str, str]:

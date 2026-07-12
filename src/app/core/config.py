@@ -13,6 +13,7 @@ class Settings(BaseSettings):
     allowed_origins: Annotated[list[str], NoDecode] = Field(
         default_factory=lambda: ["http://localhost:5173", "http://127.0.0.1:5173"]
     )
+    allowed_origin_regex: str = r"https://.*\.(app\.github\.dev|githubpreview\.dev)$"
 
     model_config = SettingsConfigDict(
         env_file=".env",
